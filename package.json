@@ -1,0 +1,17 @@
+{
+  "name": "my-to-do-list",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Task and habit tracker (vanilla JS PWA)",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "test": "jest",
+    "lint": "eslint js tests sw.js"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "jest": "^29.7.0"
+  },
+  "jest": { "testEnvironment": "node" }
+}

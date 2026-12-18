@@ -1,187 +1,113 @@
-let habits = JSON.parse(localStorage.getItem("habits")) || [];
+/* Daily habits with streaks. Habits reset automatically each new day. */
+let habits = Logic.refreshHabits(Store.loadHabits(), Logic.dateKey(new Date()));
 
-// ==========================
-// ELEMENTS
-// ==========================
 const habitGrid = document.querySelector(".habit-grid");
 const allHabitsBtn = document.getElementById("allHabitsBtn");
 const habitModal = document.getElementById("habitModal");
 const habitInput = document.getElementById("habitInput");
 const addHabitBtn = document.getElementById("addHabitBtn");
 const closeHabitModal = document.getElementById("closeHabitModal");
+const habitListEl = habitModal.querySelector(".habit-list");
 
-// ==========================
-// INIT
-// ==========================
-renderHomeHabits();
+const todayKey = () => Logic.dateKey(new Date());
 
-// ==========================
-// SAVE
-// ==========================
 function saveHabits() {
-  localStorage.setItem("habits", JSON.stringify(habits));
+  Store.saveHabits(habits);
 }
 
-// ==========================
-// HOME RENDER (SMART 4 SLOT)
-// ==========================
+function rerenderHabits() {
+  renderHomeHabits();
+  renderAllHabits();
+  if (currentView === "stats" && window.renderStats) renderStats();
+}
+
+function toggleHabit(habit) {
+  if (habit.done) Logic.undoHabit(habit);
+  else Logic.completeHabit(habit, todayKey());
+  saveHabits();
+  rerenderHabits();
+}
+
+// ---------- home grid (4 slots) ----------
 function renderHomeHabits() {
+  const ordered = [
+    ...habits.filter((h) => h.pinned && !h.done),
+    ...habits.filter((h) => !h.pinned && !h.done),
+    ...habits.filter((h) => h.done),
+  ].slice(0, 4);
+
   habitGrid.innerHTML = "";
-
-  const pinned = habits.filter(h => h.pinned && !h.done);
-  const unpinned = habits.filter(h => !h.pinned && !h.done);
-  const done = habits.filter(h => h.done);
-
-  const homeList = [...pinned, ...unpinned, ...done].slice(0, 4);
-
   for (let i = 0; i < 4; i++) {
-    const habit = homeList[i];
-
+    const habit = ordered[i];
     const box = document.createElement("div");
     box.className = "habit-box";
 
-    // empty slot
     if (!habit) {
       box.innerHTML = `<div class="empty-habit">+</div>`;
-      habitGrid.appendChild(box);
-      continue;
+    } else {
+      box.innerHTML = `
+        <div class="habit-name">${escapeHtml(habit.name)}</div>
+        ${habit.streak ? `<div class="streak">🔥 ${habit.streak}</div>` : ""}
+        <button class="tick" aria-label="Toggle habit">${habit.done ? "✓" : "○"}</button>`;
+      box.querySelector(".tick").addEventListener("click", () => toggleHabit(habit));
     }
-
-    box.innerHTML = `
-      <div class="habit-name">${habit.name}</div>
-      <button class="tick">${habit.done ? "✓" : "○"}</button>
-    `;
-
-    // DONE TOGGLE (MOVE TO END + UNPIN)
-    box.querySelector(".tick").addEventListener("click", () => {
-
-      habit.done = !habit.done;
-
-      if (habit.done) {
-        habits = habits.filter(h => h.id !== habit.id);
-        habits.push(habit);
-        habit.pinned = false;
-      }
-
-      saveHabits();
-      renderHomeHabits();
-      renderAllHabits();
-    });
-
     habitGrid.appendChild(box);
   }
 }
 
-// ==========================
-// OPEN MODAL
-// ==========================
-if (allHabitsBtn) {
-  allHabitsBtn.addEventListener("click", () => {
-    habitModal.classList.add("active");
-    renderAllHabits();
-  });
-}
-
-// CLOSE MODAL
-if (closeHabitModal) {
-  closeHabitModal.addEventListener("click", () => {
-    habitModal.classList.remove("active");
-  });
-}
-
-// ==========================
-// ADD HABIT
-// ==========================
-if (addHabitBtn) {
-  addHabitBtn.addEventListener("click", () => {
-
-    const value = habitInput.value.trim();
-    if (!value) return;
-
-    habits.push({
-      id: Date.now(),
-      name: value,
-      done: false,
-      pinned: false
-    });
-
-    habitInput.value = "";
-
-    saveHabits();
-    renderHomeHabits();
-    renderAllHabits();
-  });
-}
-
-// ==========================
-// RENDER ALL HABITS MODAL
-// ==========================
+// ---------- all habits modal ----------
 function renderAllHabits() {
-  const list = habitModal.querySelector(".habit-list");
-  list.innerHTML = "";
+  habitListEl.innerHTML = "";
+  if (!habits.length) {
+    habitListEl.innerHTML = `<div class="habit-empty">No habits yet</div>`;
+    return;
+  }
 
-  habits.forEach(habit => {
-
+  habits.forEach((habit) => {
     const item = document.createElement("div");
     item.className = "habit-item";
-
     item.innerHTML = `
-      <span>${habit.name}</span>
+      <span>${escapeHtml(habit.name)} ${habit.streak ? `<small class="streak">🔥 ${habit.streak}</small>` : ""}</span>
+      <button class="pin" aria-label="Pin habit">${habit.pinned ? "📌" : "📍"}</button>
+      <button class="tick" aria-label="Toggle habit">${habit.done ? "✓" : "○"}</button>
+      <button class="delete" aria-label="Delete habit">🗑</button>`;
 
-      <button class="pin">${habit.pinned ? "📌" : "📍"}</button>
-      <button class="tick">${habit.done ? "✓" : "○"}</button>
-      <button class="delete">🗑</button>
-    `;
-
-    // ==========================
-    // PIN (MAX 4 ACTIVE)
-    // ==========================
     item.querySelector(".pin").addEventListener("click", () => {
-
-      const activePinned = habits.filter(h => h.pinned && !h.done);
-
+      const activePinned = habits.filter((h) => h.pinned && !h.done);
       if (!habit.pinned && activePinned.length >= 4) {
-        alert("Only 4 active habits can be pinned");
+        showToast("Only 4 active habits can be pinned", "error");
         return;
       }
-
       habit.pinned = !habit.pinned;
-
       saveHabits();
-      renderHomeHabits();
-      renderAllHabits();
+      rerenderHabits();
     });
-
-    // ==========================
-    // DONE (MOVE TO END)
-    // ==========================
-    item.querySelector(".tick").addEventListener("click", () => {
-
-      habit.done = !habit.done;
-
-      if (habit.done) {
-        habits = habits.filter(h => h.id !== habit.id);
-        habits.push(habit);
-        habit.pinned = false;
-      }
-
-      saveHabits();
-      renderHomeHabits();
-      renderAllHabits();
-    });
-
-    // ==========================
-    // DELETE
-    // ==========================
+    item.querySelector(".tick").addEventListener("click", () => toggleHabit(habit));
     item.querySelector(".delete").addEventListener("click", () => {
-
-      habits = habits.filter(h => h.id !== habit.id);
-
+      habits = habits.filter((h) => h.id !== habit.id);
       saveHabits();
-      renderHomeHabits();
-      renderAllHabits();
+      rerenderHabits();
     });
-
-    list.appendChild(item);
+    habitListEl.appendChild(item);
   });
 }
+
+// ---------- events ----------
+allHabitsBtn.addEventListener("click", () => {
+  habitModal.classList.add("active");
+  renderAllHabits();
+});
+closeHabitModal.addEventListener("click", () => habitModal.classList.remove("active"));
+
+function addHabit() {
+  const name = habitInput.value.trim();
+  if (!name) return;
+  habits.push({ id: Date.now(), name, done: false, pinned: false, streak: 0, best: 0, lastDone: null });
+  habitInput.value = "";
+  saveHabits();
+  rerenderHabits();
+}
+addHabitBtn.addEventListener("click", addHabit);
+habitInput.addEventListener("keydown", (e) => e.key === "Enter" && addHabit());
+
+renderHomeHabits();

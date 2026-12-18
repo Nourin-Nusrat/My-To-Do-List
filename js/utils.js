@@ -1,56 +1,53 @@
+/* Shared helpers: escaping, formatting, toasts. */
 
-
-function formatDateTime(dt) {
-
-  const date = new Date(dt);
-
-  const time = date.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-
-  const day = date.getDate();
-
-  const month =
-    date.toLocaleString("en-US", {
-      month: "short"
-    });
-
-  const year = date.getFullYear();
-
-  return {
-
-    time,
-
-    date: `${day} ${month} ${year}`
-
-  };
-
+/** Escape user text before putting it into innerHTML (prevents XSS). */
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
 }
 
+function formatDateTime(dt) {
+  const date = new Date(dt);
+  return {
+    time: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    date: `${date.getDate()} ${date.toLocaleString("en-US", { month: "short" })} ${date.getFullYear()}`,
+  };
+}
 
+function getRemainingTime(endTime) {
+  let diff = new Date(endTime) - new Date();
+  if (diff <= 0) return "⚠ Expired";
 
-function getRemainingTime(endDate){
+  const days = Math.floor(diff / 86400000);
+  diff -= days * 86400000;
+  const hours = Math.floor(diff / 3600000);
+  diff -= hours * 3600000;
+  const minutes = Math.floor(diff / 60000);
 
-  const now = new Date();
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
 
-  const end = new Date(endDate);
+function formatTimer(seconds) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+}
 
-  const diff = end - now;
-
-  if(diff <= 0){
-    return "Expired";
+/** Non-blocking message instead of alert(). type: info | error */
+function showToast(message, type = "info") {
+  let box = document.getElementById("toastBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "toastBox";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
   }
-
-  const hours =
-    Math.floor(diff / (1000 * 60 * 60));
-
-  const minutes =
-    Math.floor(
-      (diff % (1000 * 60 * 60))
-      / (1000 * 60)
-    );
-
-  return `${hours}h ${minutes}m`;
-
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  box.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
 }

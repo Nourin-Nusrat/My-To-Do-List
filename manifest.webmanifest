@@ -1,0 +1,13 @@
+{
+  "name": "My To-Do List",
+  "short_name": "To-Do",
+  "description": "Task and habit tracker with reminders and a productivity dashboard.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#111827",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

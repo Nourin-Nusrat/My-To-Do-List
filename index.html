@@ -3,164 +3,155 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Todo App</title>
-
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="A task and habit tracker with priorities, tags, reminders and a productivity dashboard.">
+  <title>My To-Do List</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/extra.css">
 </head>
 <body>
-
   <!-- Sidebar -->
   <div class="sidebar" id="sidebar">
-
     <div class="sidebar-header">
       <h2>Todo</h2>
-
-      <button id="closeBtn">
-        ✕
-      </button>
+      <button id="closeBtn" aria-label="Close menu">✕</button>
     </div>
-
     <ul>
-        <li class="menu-item" data-page="today">Today</li>
-        <li class="menu-item" data-page="all">All Tasks</li>
-        <li class="menu-item" data-page="important">Important</li>
+      <li class="menu-item" data-page="today">Today</li>
+      <li class="menu-item" data-page="all">All Tasks</li>
+      <li class="menu-item" data-page="important">Important</li>
+      <li class="menu-item" data-page="stats">📊 Dashboard</li>
     </ul>
-
+    <div class="sidebar-tools">
+      <button id="notifyBtn">🔔 Enable reminders</button>
+      <button id="exportBtn">⬇ Export backup</button>
+      <button id="importBtn">⬆ Import backup</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
   </div>
 
-  <!-- Overlay -->
   <div class="overlay" id="overlay"></div>
 
-  <!-- Main -->
   <main>
-
-    <!-- Navbar -->
     <header class="navbar">
-
-      <button id="menuBtn">
-        ☰
-      </button>
-
+      <button id="menuBtn" aria-label="Open menu">☰</button>
       <h1>Today's Tasks</h1>
-
+      <button id="themeBtn" class="theme-btn" aria-label="Toggle dark mode">🌙</button>
     </header>
 
-    <!-- Tasks -->
-
-    <!-- ========================= -->
-  <!-- HABITS SECTION -->
-  <!-- ========================= -->
-
- <section class="habit-section">
-
-  <div class="habit-header">
-
-    <h2>Daily Habits</h2>
-
-    <button id="allHabitsBtn" class="all-habits-btn">
-      All
-    </button>
-
-  </div>
-
-  <div class="habit-grid"></div>
-
-</section>
-
-    <section class="task-list">
-
+    <!-- Habits -->
+    <section class="habit-section">
+      <div class="habit-header">
+        <h2>Daily Habits</h2>
+        <button id="allHabitsBtn" class="all-habits-btn">All</button>
+      </div>
+      <div class="habit-grid"></div>
     </section>
 
-    <!-- Floating Button -->
-    <button class="add-btn">
-      +
-    </button>
+    <!-- Filters -->
+    <div class="filter-bar" id="filterBar">
+      <input type="search" id="searchInput" placeholder="Search name, notes or #tag" aria-label="Search tasks">
+      <select id="priorityFilter" aria-label="Filter by priority">
+        <option value="all">All priorities</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <select id="statusFilter" aria-label="Filter by status">
+        <option value="all">Any status</option>
+        <option value="active">Active</option>
+        <option value="done">Done</option>
+        <option value="overdue">Overdue</option>
+      </select>
+      <select id="sortBy" aria-label="Sort tasks">
+        <option value="due">Sort: due date</option>
+        <option value="priority">Sort: priority</option>
+        <option value="name">Sort: name</option>
+        <option value="created">Sort: newest</option>
+      </select>
+    </div>
 
+    <section class="task-list"></section>
+    <section class="stats-view" id="statsView" hidden></section>
+
+    <button class="add-btn" aria-label="Add task">+</button>
   </main>
+
   <!-- Task Modal -->
-<div class="modal" id="taskModal">
+  <div class="modal" id="taskModal">
+    <div class="modal-content">
+      <h2 id="modalTitle">Add Task</h2>
+      <p class="form-error" id="formError" hidden></p>
+      <input type="text" id="taskName" placeholder="Task name" maxlength="120">
+      <label for="startDateTime">Start date &amp; time</label>
+      <input type="datetime-local" id="startDateTime">
+      <label for="endDateTime">End date &amp; time</label>
+      <input type="datetime-local" id="endDateTime">
+      <textarea id="taskNotes" placeholder="Notes"></textarea>
+      <input type="text" id="taskTags" placeholder="Tags, comma separated (work, study)">
 
-  <div class="modal-content">
+      <div class="form-row">
+        <div>
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskRepeat">Repeat</label>
+          <select id="taskRepeat">
+            <option value="none">Never</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+          </select>
+        </div>
+        <div>
+          <label for="taskColor">Color</label>
+          <select id="taskColor">
+            <option value="red">Red</option>
+            <option value="yellow">Yellow</option>
+            <option value="blue" selected>Blue</option>
+            <option value="green">Green</option>
+            <option value="orange">Orange</option>
+          </select>
+        </div>
+      </div>
 
-    <h2>Add Task</h2>
-
-    <input type="text" id="taskName" placeholder="Task Name">
-
-    <label>Start Date & Time</label>
-    <input type="datetime-local" id="startDateTime">
-
-    <label>End Date & Time</label>
-    <input type="datetime-local" id="endDateTime">
-
-    <textarea id="taskNotes" placeholder="Notes"></textarea>
-
-    <label>Color</label>
-
-    <select id="taskColor">
-
-    <option value="red">Red</option>
-
-    <option value="yellow">Yellow</option>
-
-    <option value="blue">Blue</option>
-
-    <option value="green">Green</option>
-
-    <option value="orange">Orange</option>
-
-    </select>
-
-    <!-- <textarea id="taskNotes" placeholder="Notes"></textarea>
-
-    <label>Select Color</label>
-
-    <input type="color" id="taskColor"> -->
-
-    <div class="modal-buttons"> 
-        
-
-      <button id="saveTaskBtn">
-        Save
-      </button>
-
-      <button id="cancelBtn">
-        Cancel
-      </button>
-
+      <div class="modal-buttons">
+        <button id="saveTaskBtn">Save</button>
+        <button id="cancelBtn">Cancel</button>
+      </div>
     </div>
-
   </div>
 
-</div>
-
-<div class="habit-modal" id="habitModal">
-
-  <div class="habit-modal-content">
-
-    <div class="habit-modal-header">
-      <h2>All Habits</h2>
-      <button id="closeHabitModal">✕</button>
+  <!-- Habit Modal -->
+  <div class="habit-modal" id="habitModal">
+    <div class="habit-modal-content">
+      <div class="habit-modal-header">
+        <h2>All Habits</h2>
+        <button id="closeHabitModal" aria-label="Close">✕</button>
+      </div>
+      <div class="habit-add">
+        <input id="habitInput" placeholder="New habit...">
+        <button id="addHabitBtn" aria-label="Add habit">+</button>
+      </div>
+      <div class="habit-list"></div>
     </div>
-
-    <div class="habit-add">
-      <input id="habitInput" placeholder="New habit...">
-      <button id="addHabitBtn">+</button>
-    </div>
-
-    <div class="habit-list"></div>
-
   </div>
 
-</div>
-
-    <script src="js/utils.js"></script>
-    <script src="js/sidebar.js"></script>
-    <script src="js/modal.js"></script>
-    <script src="js/task.js"></script>
-    <script src="js/habit.js"></script>
-    <script src="js/app.js"></script>
-
-
+  <script src="js/logic.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/task.js"></script>
+  <script src="js/habit.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

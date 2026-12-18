@@ -1,99 +1,115 @@
-
-// // renderTasks(currentView);
-// const habitSection = document.querySelector(".habit-section");
-// function setHomeView() {
-//   currentView = "home";
-//   renderTasks(currentView);
-//   updateTitle("home");
-
-//   habitSection.style.display = "block";
-// }
-
-// setHomeView();
-
-// document.querySelectorAll(".menu-item").forEach(item => {
-//   item.addEventListener("click", () => {
-
-//     currentView = item.dataset.page;
-
-//     renderTasks(currentView);
-//     updateTitle(currentView);
-
-//     if ( currentView === "all" ||
-//         currentView === "important") {
-//       habitSection.style.display = "none";
-//     } else {
-//       habitSection.style.display = "block";
-//     }
-
-//     closeSidebar();
-//   });
-// });
-
-// // renderTasks(currentView);
-
-const habitSection =
-  document.querySelector(".habit-section");
+/* App wiring: views, filters, theme, data tools, notifications, service worker. */
+const habitSection = document.querySelector(".habit-section");
+const filterBar = document.getElementById("filterBar");
 
 // ==========================
-// HOME VIEW
+// VIEWS
 // ==========================
-function setHomeView() {
+function showView(view) {
+  currentView = view;
+  const isStats = view === "stats";
 
-  currentView = "home";
+  taskList.hidden = isStats;
+  filterBar.hidden = isStats;
+  statsView.hidden = !isStats;
+  habitSection.style.display = view === "today" ? "block" : "none";
 
-  renderTasks("today");
-
-  updateTitle("today");
-
-  if (habitSection) {
-    habitSection.style.display = "block";
-  }
-
+  document.querySelectorAll(".menu-item").forEach((li) => li.classList.toggle("selected", li.dataset.page === view));
+  updateTitle(view);
+  refresh();
 }
 
-// initial load
-setHomeView();
-
-// ==========================
-// SIDEBAR
-// ==========================
-document.querySelectorAll(".menu-item")
-  .forEach(item => {
-
-    item.addEventListener("click", () => {
-
-      currentView = item.dataset.page;
-
-      renderTasks(currentView);
-
-      updateTitle(currentView);
-
-      // hide habits
-      if (
-        currentView === "all" ||
-        currentView === "important"
-      ) {
-
-        if (habitSection) {
-          habitSection.style.display = "none";
-        }
-
-      }
-
-      // show habits
-      else {
-
-        if (habitSection) {
-          habitSection.style.display = "block";
-        }
-
-      }
-
-      if (window.closeSidebar) {
-        closeSidebar();
-      }
-
-    });
-
+document.querySelectorAll(".menu-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    showView(item.dataset.page);
+    closeSidebar();
   });
+});
+
+// ==========================
+// FILTERS
+// ==========================
+function bindFilter(id, key, event = "input") {
+  document.getElementById(id).addEventListener(event, (e) => {
+    filters[key] = e.target.value;
+    refresh();
+  });
+}
+bindFilter("searchInput", "query");
+bindFilter("priorityFilter", "priority", "change");
+bindFilter("statusFilter", "status", "change");
+bindFilter("sortBy", "sort", "change");
+
+// ==========================
+// THEME
+// ==========================
+const themeBtn = document.getElementById("themeBtn");
+
+function applyTheme(theme) {
+  document.body.classList.toggle("dark", theme === "dark");
+  themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === "dark" ? "#0f172a" : "#111827";
+}
+
+applyTheme(Store.getTheme() || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+themeBtn.addEventListener("click", () => {
+  const next = document.body.classList.contains("dark") ? "light" : "dark";
+  Store.setTheme(next);
+  applyTheme(next);
+});
+
+// ==========================
+// EXPORT / IMPORT
+// ==========================
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([Store.exportJSON(tasks, habits)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `todo-backup-${Logic.dateKey(new Date())}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showToast("Backup downloaded");
+});
+
+const importFile = document.getElementById("importFile");
+document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+importFile.addEventListener("change", async () => {
+  const file = importFile.files[0];
+  importFile.value = "";
+  if (!file) return;
+  try {
+    const data = Store.parseImport(await file.text());
+    if (!confirm(`Replace current data with ${data.tasks.length} tasks from this file?`)) return;
+    tasks = data.tasks;
+    habits = Logic.refreshHabits(data.habits, Logic.dateKey(new Date()));
+    Store.saveTasks(tasks);
+    Store.saveHabits(habits);
+    renderHomeHabits();
+    refresh();
+    showToast("Data imported");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+// ==========================
+// NOTIFICATIONS
+// ==========================
+const notifyBtn = document.getElementById("notifyBtn");
+if (!("Notification" in window)) notifyBtn.hidden = true;
+notifyBtn.addEventListener("click", async () => {
+  const result = await Notification.requestPermission();
+  showToast(result === "granted" ? "Reminders on: you'll be alerted 10 min before a task ends" : "Notifications blocked", result === "granted" ? "info" : "error");
+});
+
+// ==========================
+// PWA
+// ==========================
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch((err) => console.warn("SW failed", err));
+}
+
+// initial view
+showView("today");

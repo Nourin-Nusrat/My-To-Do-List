@@ -1,1102 +1,250 @@
-// let editTaskId = null;
-// let tasks = [];
-// let currentView = "today";
-
-
-// // ==========================
-// // ELEMENTS
-// // ==========================
-
-// const saveTaskBtn = document.getElementById("saveTaskBtn");
-// const taskList = document.querySelector(".task-list");
-
-// // safety check
-// if (!saveTaskBtn || !taskList) {
-//   console.error("Task DOM not found. Check HTML load order.");
-// }
-
-// // ==========================
-// // SAVE / EDIT TASK
-// // ==========================
-
-// saveTaskBtn.addEventListener("click", () => {
-
-//   const taskName = document.getElementById("taskName").value;
-//   const startDateTime = document.getElementById("startDateTime").value;
-//   const endDateTime = document.getElementById("endDateTime").value;
-//   const taskNotes = document.getElementById("taskNotes").value;
-//   const taskColor = document.getElementById("taskColor").value;
-
-//   if (!taskName || !startDateTime || !endDateTime) {
-//     alert("Fill all required fields");
-//     return;
-//   }
-
-//   // ==========================
-//   // EDIT TASK
-//   // ==========================
-//   if (editTaskId !== null) {
-
-//     const task = tasks.find(t => t.id === editTaskId);
-
-//     if (task) {
-//       task.name = taskName;
-//       task.start = startDateTime;
-//       task.end = endDateTime;
-//       task.notes = taskNotes;
-//       task.color = taskColor;
-//     }
-
-//     editTaskId = null;
-
-//   }
-
-//   // ==========================
-//   // NEW TASK
-//   // ==========================
-//   else {
-
-//     // tasks.push({
-//     //   id: Date.now(),
-//     //   name: taskName,
-//     //   start: startDateTime,
-//     //   end: endDateTime,
-//     //   notes: taskNotes,
-//     //   color: taskColor,
-//     //   done: false,
-//     //   starred: false
-//     // });
-//     tasks.push({
-//       id: Date.now(),
-//       name: taskName,
-//       start: startDateTime,
-//       end: endDateTime,
-//       notes: taskNotes,
-//       color: taskColor,
-//       done: false,
-//       starred: false,
-
-//       // stopwatch
-//       timer: 0,
-//       timerRunning: false,
-//       intervalId: null
-//     });
-
-//   }
-
-//   renderTasks(currentView);
-
-//   // close modal safely
-//   if (window.modal) {
-//     window.modal.classList.remove("active");
-//   }
-
-//   if (window.clearInputs) {
-//     window.clearInputs();
-//   }
-
-// });
-
-
-// // ==========================
-// // RENDER TASKS
-// // ==========================
-
-// function renderTasks(view = "today") {
-
-//   taskList.innerHTML = "";
-
-//   let filteredTasks = [...tasks];
-
-//   const now = new Date();
-
-//   const today =
-//     `${now.getFullYear()}-${
-//       String(now.getMonth() + 1).padStart(2, "0")
-//     }-${
-//       String(now.getDate()).padStart(2, "0")
-//     }`;
-
-//   // ==========================
-//   // FILTER: TODAY
-//   // ==========================
-//   if (view === "today") {
-
-//     filteredTasks = tasks.filter(task => {
-
-//       const startDate = task.start.split("T")[0];
-//       const endDate = task.end.split("T")[0];
-
-//       return today >= startDate && today <= endDate;
-
-//     });
-
-//   }
-
-//   // ==========================
-//   // FILTER: IMPORTANT
-//   // ==========================
-//   if (view === "important") {
-
-//     filteredTasks = tasks.filter(task => task.starred);
-
-//   }
-
-//   // ==========================
-//   // SORT (DONE LAST + END TIME)
-//   // ==========================
-//   filteredTasks.sort((a, b) => {
-
-//     if (a.done !== b.done) {
-//       return a.done - b.done;
-//     }
-
-//     return new Date(a.end) - new Date(b.end);
-
-//   });
-
-//   // ==========================
-//   // RENDER CARDS
-//   // ==========================
-//   filteredTasks.forEach(task => {
-
-//     const taskCard = document.createElement("div");
-//     taskCard.classList.add("task-card");
-
-//     if (task.done) {
-//       taskCard.style.opacity = "0.5";
-//     }
-
-//     taskCard.style.borderLeft = `8px solid ${task.color}`;
-
-//     const start = formatDateTime(task.start);
-//     const end = formatDateTime(task.end);
-
-//     // taskCard.innerHTML = `
-
-//     //   <div class="task-top">
-
-//     //     <!-- LEFT -->
-//     //     <div class="task-left">
-
-//     //       <button class="star-btn">
-//     //         ${task.starred ? "★" : "☆"}
-//     //       </button>
-
-//     //       <div class="task-info">
-
-//     //         <h3>${task.name}</h3>
-//     //         <div class="start-date">
-//     //           ${start.date} • ${start.time}
-//     //         </div>
-
-//     //         <p>${task.notes}</p>
-
-//     //       </div>
-
-//     //     </div>
-
-//     //     <!-- RIGHT -->
-//     //     <div class="task-right">
-
-          
-
-//     //       <div class="remaining-time">
-//     //         ${getRemainingTime(task.end)}
-//     //       </div>
-
-//     //       <div class="end-date">
-//     //         ${end.time} | ${end.date}
-//     //       </div>
-//     //       <div class="task-timer">
-
-//     //         <div class="timer-display">
-//     //           ${formatTimer(task.timer)}
-//     //         </div>
-
-//     //         <div class="timer-buttons">
-//     //           <button class="start-timer">
-//     //             ${task.timerRunning ? "Pause" : "Start"}
-//     //           </button>
-
-//     //           <button class="reset-timer">
-//     //             Reset
-//     //           </button>
-//     //         </div>
-
-//     //       </div>
-
-//     //     </div>
-
-//     //   </div>
-
-//     //   <div class="task-actions">
-
-//     //     <button class="done-btn">
-//     //       ${task.done ? "✓" : "○"}
-//     //     </button>
-
-//     //     <button class="edit-btn">✎</button>
-
-//     //     <button class="delete-btn">🗑</button>
-
-//     //   </div>
-
-
-//     // `;
-//     taskCard.innerHTML = `
-
-//     <!-- ===================== -->
-//     <!-- TOP -->
-//     <!-- ===================== -->
-//     <div class="task-top">
-
-//       <!-- LEFT -->
-//       <div class="task-left">
-
-//         <button class="star-btn">
-//           ${task.starred ? "★" : "☆"}
-//         </button>
-
-//         <div class="task-info">
-
-//           <h3 class="task-title">
-//             ${task.name}
-//           </h3>
-
-//           <div class="task-start">
-//             ${start.date} • ${start.time}
-//           </div>
-
-//           <p class="task-notes">
-//             ${task.notes || ""}
-//           </p>
-
-//         </div>
-
-//       </div>
-
-//       <!-- RIGHT -->
-//       <div class="task-right">
-
-//         <div class="remaining-label">
-//           Ends In
-//         </div>
-
-//         <div class="remaining-time">
-//           ${getRemainingTime(task.end)}
-//         </div>
-
-//         <div class="end-date">
-//           ${end.time}
-//         </div>
-
-//         <div class="end-date-small">
-//           ${end.date}
-//         </div>
-
-//       </div>
-
-//     </div>
-
-//     <!-- ===================== -->
-//     <!-- TIMER -->
-//     <!-- ===================== -->
-//     <div class="task-timer">
-
-//       <div class="timer-display">
-//         ${formatTimer(task.timer)}
-//       </div>
-
-//       <div class="timer-buttons">
-
-//         <button class="start-timer">
-//           ${task.timerRunning ? "Pause" : "Start"}
-//         </button>
-
-//         <button class="reset-timer">
-//           Reset
-//         </button>
-
-//       </div>
-
-//     </div>
-
-//     <!-- ===================== -->
-//     <!-- ACTIONS -->
-//     <!-- ===================== -->
-//     <div class="task-actions">
-
-//       <button class="done-btn">
-//         ${task.done ? "✓ Done" : "○ Done"}
-//       </button>
-
-//       <button class="edit-btn">
-//         ✎ Edit
-//       </button>
-
-//       <button class="delete-btn">
-//         🗑 Delete
-//       </button>
-
-//     </div>
-
-//   `;
-
-//     // ==========================
-//     // STAR
-//     // ==========================
-//     taskCard.querySelector(".star-btn")
-//       .addEventListener("click", () => {
-//         task.starred = !task.starred;
-//         renderTasks(currentView);
-//       });
-
-//     // ==========================
-//     // DONE
-//     // ==========================
-//     taskCard.querySelector(".done-btn")
-//       .addEventListener("click", () => {
-//         task.done = !task.done;
-//         renderTasks(currentView);
-//       });
-
-//     // ==========================
-//     // EDIT
-//     // ==========================
-//     taskCard.querySelector(".edit-btn")
-//       .addEventListener("click", () => {
-
-//         editTaskId = task.id;
-
-//         if (window.modal) {
-//           window.modal.classList.add("active");
-//         }
-
-//         document.getElementById("taskName").value = task.name;
-//         document.getElementById("startDateTime").value = task.start;
-//         document.getElementById("endDateTime").value = task.end;
-//         document.getElementById("taskNotes").value = task.notes;
-//         document.getElementById("taskColor").value = task.color;
-
-//       });
-
-//     // ==========================
-//     // DELETE
-//     // ==========================
-//     taskCard.querySelector(".delete-btn")
-//       .addEventListener("click", () => {
-
-//         tasks = tasks.filter(t => t.id !== task.id);
-
-//         renderTasks(currentView);
-
-//       });
-
-//     taskList.appendChild(taskCard);
-
-//     // ==========================
-//     // TIMER START / PAUSE
-//     // ==========================
-
-//     // const startBtn =
-//     //   taskCard.querySelector(".start-timer");
-
-//      const startBtn = taskCard.querySelector(".start-timer")
-//       .addEventListener("click", () => {
-
-//         task.timerRunning = !task.timerRunning;
-
-//         renderTasks(currentView);
-
-//       });
-
-//     const resetBtn =
-//       taskCard.querySelector(".reset-timer");
-
-//     startBtn.addEventListener("click", () => {
-
-//       // START
-//       if (!task.timerRunning) {
-
-//         task.timerRunning = true;
-
-//         task.intervalId = setInterval(() => {
-
-//           // task.timer++;
-
-//           const display =
-//             taskCard.querySelector(".timer-display");
-
-//           if (display) {
-//             display.textContent =
-//               formatTimer(task.timer);
-//           }
-
-//         }, 1000);
-
-//       }
-
-//       // PAUSE
-//       else {
-
-//         task.timerRunning = false;
-
-//         clearInterval(task.intervalId);
-
-//       }
-
-//       renderTasks(currentView);
-
-//     });
-
-//     // ==========================
-//     // RESET TIMER
-//     // ==========================
-
-//     resetBtn.addEventListener("click", () => {
-
-//       clearInterval(task.intervalId);
-
-//       task.timer = 0;
-//       task.timerRunning = false;
-
-//       renderTasks(currentView);
-
-//     });
-
-//   });
-
-// }
-
-// function startLiveTimer() {
-
-//   if (timerInterval) return;
-
-//   timerInterval = setInterval(() => {
-
-//     let hasRunningTimer = false;
-
-//     tasks.forEach(task => {
-
-//       if (task.timerRunning) {
-
-//         task.timer++;
-//         hasRunningTimer = true;
-
-//       }
-
-//     });
-
-//     // IMPORTANT:
-//     // don't rerender while modal open
-//     if (
-//       hasRunningTimer &&
-//       !modal.classList.contains("active")
-//     ) {
-//       renderTasks(currentView);
-//     }
-
-//   }, 1000);
-
-// }
-
-// function formatTimer(seconds) {
-
-//   const hrs = String(Math.floor(seconds / 3600)).padStart(2, "0");
-
-//   const mins = String(
-//     Math.floor((seconds % 3600) / 60)
-//   ).padStart(2, "0");
-
-//   const secs = String(seconds % 60).padStart(2, "0");
-
-//   return `${hrs}:${mins}:${secs}`;
-// }
-
-
-// // ==========================
-// // SIDEBAR SWITCH
-// // ==========================
-
-// document.querySelectorAll(".menu-item")
-//   .forEach(item => {
-
-//     item.addEventListener("click", () => {
-
-//       currentView = item.dataset.page;
-
-//       renderTasks(currentView);
-
-//       updateTitle(currentView);   // ✅ ADD THIS
-
-//       if (window.closeSidebar) {
-//         window.closeSidebar();
-//       }
-
-//     });
-
-//   });
-
-//   const pageTitle = document.querySelector(".navbar h1");
-//   function updateTitle(view) {
-
-//   if (!pageTitle) return;
-
-//   if (view === "today") {
-//     pageTitle.textContent = "Today's Tasks";
-//   }
-
-//   else if (view === "all") {
-//     pageTitle.textContent = "All Tasks";
-//   }
-
-//   else if (view === "important") {
-//     pageTitle.textContent = "Important Tasks";
-//   }
-
-// }
-// renderTasks(currentView);
-// updateTitle(currentView);
-
-// // ==========================
-// // EXPORT
-// // ==========================
-
-// startLiveTimer();
-// window.renderTasks = renderTasks;
-
-
+/* Task state, rendering and actions. */
+let tasks = Store.loadTasks();
 let editTaskId = null;
-let tasks = [];
 let currentView = "today";
 
-let timerInterval = null;
+const filters = { query: "", priority: "all", status: "all", sort: "due" };
 
-// ==========================
-// ELEMENTS
-// ==========================
-
-const saveTaskBtn = document.getElementById("saveTaskBtn");
 const taskList = document.querySelector(".task-list");
+const saveTaskBtn = document.getElementById("saveTaskBtn");
+const formError = document.getElementById("formError");
+const pageTitle = document.querySelector(".navbar h1");
+
+const VIEW_TITLES = {
+  today: "Today's Tasks",
+  all: "All Tasks",
+  important: "Important Tasks",
+  stats: "Dashboard",
+};
+
+const persist = () => Store.saveTasks(tasks);
 
 // ==========================
 // SAVE / EDIT TASK
 // ==========================
-
 saveTaskBtn.addEventListener("click", () => {
+  const name = document.getElementById("taskName").value.trim();
+  const start = document.getElementById("startDateTime").value;
+  const end = document.getElementById("endDateTime").value;
 
-  const taskName =
-    document.getElementById("taskName").value;
+  if (!name || !start || !end) return showFormError("Task name, start and end time are required.");
+  if (new Date(end) <= new Date(start)) return showFormError("End time must be after the start time.");
 
-  const startDateTime =
-    document.getElementById("startDateTime").value;
+  const fields = {
+    name,
+    start,
+    end,
+    notes: document.getElementById("taskNotes").value.trim(),
+    color: document.getElementById("taskColor").value,
+    priority: document.getElementById("taskPriority").value,
+    repeat: document.getElementById("taskRepeat").value,
+    tags: Logic.parseTags(document.getElementById("taskTags").value),
+  };
 
-  const endDateTime =
-    document.getElementById("endDateTime").value;
+  if (editTaskId !== null) {
+    const task = tasks.find((t) => t.id === editTaskId);
+    if (task) Object.assign(task, fields, { notified: false });
+    showToast("Task updated");
+  } else {
+    tasks.push(Store.normalizeTask({ id: Date.now(), ...fields }));
+    showToast("Task added");
+  }
 
-  const taskNotes =
-    document.getElementById("taskNotes").value;
+  editTaskId = null;
+  persist();
+  closeTaskModal();
+  refresh();
+});
 
-  const taskColor =
-    document.getElementById("taskColor").value;
+function showFormError(message) {
+  formError.textContent = message;
+  formError.hidden = false;
+}
 
-  if (!taskName || !startDateTime || !endDateTime) {
-    alert("Fill all required fields");
+// ==========================
+// RENDER
+// ==========================
+function visibleTasks(view = currentView) {
+  const filtered = Logic.filterTasks(tasks, { ...filters, view });
+  return Logic.sortTasks(filtered, filters.sort);
+}
+
+function renderTasks(view = currentView) {
+  currentView = view === "home" ? "today" : view;
+  const list = visibleTasks(currentView);
+  const now = new Date();
+
+  if (!list.length) {
+    const filtering = filters.query || filters.priority !== "all" || filters.status !== "all";
+    taskList.innerHTML = `<div class="empty-state">${
+      filtering ? "No tasks match your filters." : "No tasks here yet. Tap + to add one."
+    }</div>`;
     return;
   }
 
-  // ==========================
-  // EDIT TASK
-  // ==========================
-  if (editTaskId !== null) {
+  taskList.innerHTML = list.map((task) => taskCardHtml(task, now)).join("");
+}
 
-    const task =
-      tasks.find(t => t.id === editTaskId);
+function taskCardHtml(task, now) {
+  const start = formatDateTime(task.start);
+  const end = formatDateTime(task.end);
+  const overdue = Logic.isOverdue(task, now);
+  const tags = (task.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("");
+  const repeat = task.repeat && task.repeat !== "none" ? `<span class="tag repeat">🔁 ${escapeHtml(task.repeat)}</span>` : "";
 
-    if (task) {
-
-      task.name = taskName;
-      task.start = startDateTime;
-      task.end = endDateTime;
-      task.notes = taskNotes;
-      task.color = taskColor;
-
-    }
-
-    editTaskId = null;
-
-  }
-
-  // ==========================
-  // NEW TASK
-  // ==========================
-  else {
-
-    tasks.push({
-
-      id: Date.now(),
-
-      name: taskName,
-      start: startDateTime,
-      end: endDateTime,
-      notes: taskNotes,
-      color: taskColor,
-
-      done: false,
-      starred: false,
-
-      // TIMER
-      timer: 0,
-      timerRunning: false
-
-    });
-
-  }
-
-  // renderTasks(currentView);
-  if (currentView === "home") {
-    renderTasks("today");
-  }
-  else {
-    renderTasks(currentView);
-  }
-
-
-  // CLOSE MODAL
-  if (window.modal) {
-    window.modal.classList.remove("active");
-  }
-
-  // CLEAR INPUTS
-  if (window.clearInputs) {
-    window.clearInputs();
-  }
-
-});
+  return `
+  <div class="task-card ${task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}" data-id="${task.id}"
+       style="border-left:8px solid ${escapeHtml(task.color)}">
+    <div class="task-top">
+      <div class="task-left">
+        <button class="star-btn" data-action="star" aria-label="Toggle important">${task.starred ? "★" : "☆"}</button>
+        <div class="task-info">
+          <h3 class="task-title">${escapeHtml(task.name)}</h3>
+          <div class="task-meta">
+            <span class="badge priority-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
+            ${repeat}${tags}
+          </div>
+          <div class="task-start">${start.date} • ${start.time}</div>
+          <p class="task-notes">${escapeHtml(task.notes)}</p>
+        </div>
+      </div>
+      <div class="task-right">
+        <div class="remaining-label">Ends In</div>
+        <div class="remaining-time ${overdue ? "expired" : ""}" data-role="remaining">${task.done ? "Completed" : getRemainingTime(task.end)}</div>
+        <div class="end-date">${end.time} | ${end.date}</div>
+      </div>
+    </div>
+    <div class="task-timer">
+      <div class="timer-display" data-role="timer">${formatTimer(task.timer)}</div>
+      <div class="timer-buttons">
+        <button class="start-timer" data-action="timer">${task.timerRunning ? "Pause" : "Start"}</button>
+        <button class="reset-timer" data-action="reset">Reset</button>
+      </div>
+    </div>
+    <div class="task-actions">
+      <button class="done-btn" data-action="done">${task.done ? "✓ Done" : "○ Done"}</button>
+      <button class="edit-btn" data-action="edit">✎ Edit</button>
+      <button class="delete-btn" data-action="delete">🗑 Delete</button>
+    </div>
+  </div>`;
+}
 
 // ==========================
-// RENDER TASKS
+// ACTIONS (event delegation)
 // ==========================
-
-function renderTasks(view = "today") {
-
-  taskList.innerHTML = "";
-
-  let filteredTasks = [...tasks];
-
-  const now = new Date();
-
-  const today =
-    `${now.getFullYear()}-${
-      String(now.getMonth() + 1).padStart(2, "0")
-    }-${
-      String(now.getDate()).padStart(2, "0")
-    }`;
-
-  // ==========================
-  // TODAY
-  // ==========================
-  if (view === "today") {
-
-    filteredTasks = tasks.filter(task => {
-
-      const startDate =
-        task.start.split("T")[0];
-
-      const endDate =
-        task.end.split("T")[0];
-
-      return today >= startDate &&
-             today <= endDate;
-
-    });
-
-  }
-
-  // ==========================
-  // IMPORTANT
-  // ==========================
-  if (view === "important") {
-
-    filteredTasks =
-      tasks.filter(task => task.starred);
-
-  }
-
-  // ==========================
-  // SORT
-  // ==========================
-  filteredTasks.sort((a, b) => {
-
-    if (a.done !== b.done) {
-      return a.done - b.done;
-    }
-
-    return new Date(a.end) -
-           new Date(b.end);
-
-  });
-
-  // ==========================
-  // RENDER
-  // ==========================
-  filteredTasks.forEach(task => {
-
-    const taskCard =
-      document.createElement("div");
-
-    taskCard.classList.add("task-card");
-
-    if (task.done) {
-      taskCard.style.opacity = "0.5";
-    }
-
-    taskCard.style.borderLeft =
-      `8px solid ${task.color}`;
-
-    const start =
-      formatDateTime(task.start);
-
-    const end =
-      formatDateTime(task.end);
-
-    taskCard.innerHTML = `
-
-      <div class="task-top">
-
-        <div class="task-left">
-
-          <button class="star-btn">
-            ${task.starred ? "★" : "☆"}
-          </button>
-
-          <div class="task-info">
-
-            <h3 class="task-title">
-              ${task.name}
-            </h3>
-
-            <div class="task-start">
-              ${start.date} • ${start.time}
-            </div>
-
-            <p class="task-notes">
-              ${task.notes || ""}
-            </p>
-
-          </div>
-
-        </div>
-
-        <div class="task-right">
-
-          <div class="remaining-label">
-            Ends In
-          </div>
-
-          <div class="remaining-time">
-            ${getRemainingTime(task.end)}
-          </div>
-
-          <div class="end-date">
-            ${end.time} | ${end.date}
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- TIMER -->
-      <div class="task-timer">
-
-        <div class="timer-display">
-          ${formatTimer(task.timer)}
-        </div>
-
-        <div class="timer-buttons">
-
-          <button class="start-timer">
-            ${task.timerRunning ? "Pause" : "Start"}
-          </button>
-
-          <button class="reset-timer">
-            Reset
-          </button>
-
-        </div>
-
-      </div>
-
-      <!-- ACTIONS -->
-      <div class="task-actions">
-
-        <button class="done-btn">
-          ${task.done ? "✓ Done" : "○ Done"}
-        </button>
-
-        <button class="edit-btn">
-          ✎ Edit
-        </button>
-
-        <button class="delete-btn">
-          🗑 Delete
-        </button>
-
-      </div>
-
-    `;
-
-    // ==========================
-    // STAR
-    // ==========================
-    taskCard.querySelector(".star-btn")
-      .addEventListener("click", () => {
-
-        task.starred = !task.starred;
-
-        renderTasks(currentView);
-
-      });
-
-    // ==========================
-    // DONE
-    // ==========================
-    taskCard.querySelector(".done-btn")
-      .addEventListener("click", () => {
-
-        task.done = !task.done;
-
-        renderTasks(currentView);
-
-      });
-
-    // ==========================
-    // EDIT
-    // ==========================
-    taskCard.querySelector(".edit-btn")
-      .addEventListener("click", () => {
-
-        editTaskId = task.id;
-
-        if (window.modal) {
-          window.modal.classList.add("active");
+taskList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-action]");
+  const card = event.target.closest(".task-card");
+  if (!button || !card) return;
+
+  const task = tasks.find((t) => t.id === Number(card.dataset.id));
+  if (!task) return;
+
+  const actions = {
+    star() {
+      task.starred = !task.starred;
+    },
+    done() {
+      task.done = !task.done;
+      task.completedAt = task.done ? new Date().toISOString() : null;
+      task.timerRunning = false;
+      if (task.done) {
+        const next = Logic.nextOccurrence(task);
+        if (next && !task.spawned) {
+          task.spawned = true;
+          tasks.push(next);
+          showToast(`Next ${task.repeat} task created`);
         }
-
-        document.getElementById("taskName").value =
-          task.name;
-
-        document.getElementById("startDateTime").value =
-          task.start;
-
-        document.getElementById("endDateTime").value =
-          task.end;
-
-        document.getElementById("taskNotes").value =
-          task.notes;
-
-        document.getElementById("taskColor").value =
-          task.color;
-
-      });
-
-    // ==========================
-    // DELETE
-    // ==========================
-    taskCard.querySelector(".delete-btn")
-      .addEventListener("click", () => {
-
-        task.timerRunning = false;
-
-        tasks = tasks.filter(t => t.id !== task.id);
-
-        renderTasks(currentView);
-
-      });
-
-    // ==========================
-    // TIMER START / PAUSE
-    // ==========================
-    const startBtn =
-      taskCard.querySelector(".start-timer");
-
-    const resetBtn =
-      taskCard.querySelector(".reset-timer");
-
-    startBtn.addEventListener("click", () => {
-
-      task.timerRunning =
-        !task.timerRunning;
-
-      renderTasks(currentView);
-
-    });
-
-    // ==========================
-    // RESET
-    // ==========================
-    resetBtn.addEventListener("click", () => {
-
+      }
+    },
+    edit() {
+      openEditModal(task);
+    },
+    delete() {
+      tasks = tasks.filter((t) => t.id !== task.id);
+      showToast("Task deleted");
+    },
+    timer() {
+      task.timerRunning = !task.timerRunning;
+    },
+    reset() {
       task.timer = 0;
       task.timerRunning = false;
+    },
+  };
 
-      renderTasks(currentView);
+  actions[button.dataset.action]();
+  if (button.dataset.action !== "edit") {
+    persist();
+    refresh();
+  }
+});
 
-    });
+function openEditModal(task) {
+  editTaskId = task.id;
+  document.getElementById("modalTitle").textContent = "Edit Task";
+  document.getElementById("taskName").value = task.name;
+  document.getElementById("startDateTime").value = task.start;
+  document.getElementById("endDateTime").value = task.end;
+  document.getElementById("taskNotes").value = task.notes;
+  document.getElementById("taskColor").value = task.color;
+  document.getElementById("taskPriority").value = task.priority;
+  document.getElementById("taskRepeat").value = task.repeat;
+  document.getElementById("taskTags").value = (task.tags || []).join(", ");
+  formError.hidden = true;
+  window.modal.classList.add("active");
+}
 
-    taskList.appendChild(taskCard);
+// ==========================
+// LIVE TIMER + REMINDERS
+// ==========================
+let ticks = 0;
 
+setInterval(() => {
+  ticks++;
+  let running = false;
+
+  tasks.forEach((task) => {
+    if (!task.timerRunning) return;
+    task.timer++;
+    running = true;
+    const el = taskList.querySelector(`[data-id="${task.id}"] [data-role="timer"]`);
+    if (el) el.textContent = formatTimer(task.timer);
   });
 
-}
+  // refresh countdown labels once a minute, save running timers every 10s
+  if (ticks % 60 === 0) refresh();
+  if (running && ticks % 10 === 0) persist();
+  if (ticks % 30 === 0) checkReminders();
+}, 1000);
 
-
-function getRemainingTime(endTime) {
-
-  const end = new Date(endTime);
-  const now = new Date();
-
-  let diff = end - now;
-
-  // =========================
-  // EXPIRED CASE
-  // =========================
-  if (diff <= 0) {
-    return "⚠ Expired";
-  }
-
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  diff -= days * (1000 * 60 * 60 * 24);
-
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  diff -= hours * (1000 * 60 * 60);
-
-  const minutes = Math.floor(diff / (1000 * 60));
-
-  if (days > 0) {
-    return `${days}d ${hours}h ${minutes}m`;
-  }
-
-  if (hours > 0) {
-    return `${hours}h ${minutes}m`;
-  }
-
-  return `${minutes}m`;
-}
-
-
-// ==========================
-// LIVE TIMER
-// ==========================
-
-function startLiveTimer() {
-
-  if (timerInterval) return;
-
-  timerInterval = setInterval(() => {
-
-    let changed = false;
-
-    tasks.forEach(task => {
-
-      if (task.timerRunning) {
-
-        task.timer++;
-        changed = true;
-
-      }
-
-    });
-
-    if (changed) {
-      renderTasks(currentView);
+function checkReminders() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const now = Date.now();
+  tasks.forEach((task) => {
+    const msLeft = new Date(task.end) - now;
+    if (!task.done && !task.notified && msLeft > 0 && msLeft <= 10 * 60 * 1000) {
+      task.notified = true;
+      new Notification("Task due soon", { body: `"${task.name}" ends in ${getRemainingTime(task.end)}` });
+      persist();
     }
-
-  }, 1000);
-
-}
-
-// ==========================
-// FORMAT TIMER
-// ==========================
-
-function formatTimer(seconds) {
-
-  const hrs =
-    String(Math.floor(seconds / 3600))
-    .padStart(2, "0");
-
-  const mins =
-    String(Math.floor((seconds % 3600) / 60))
-    .padStart(2, "0");
-
-  const secs =
-    String(seconds % 60)
-    .padStart(2, "0");
-
-  return `${hrs}:${mins}:${secs}`;
-
-}
-
-// ==========================
-// SIDEBAR
-// ==========================
-
-document.querySelectorAll(".menu-item")
-  .forEach(item => {
-
-    item.addEventListener("click", () => {
-
-      currentView = item.dataset.page;
-
-      renderTasks(currentView);
-
-      updateTitle(currentView);
-
-      if (window.closeSidebar) {
-        window.closeSidebar();
-      }
-
-    });
-
   });
-
-// ==========================
-// TITLE
-// ==========================
-
-const pageTitle =
-  document.querySelector(".navbar h1");
-
-function updateTitle(view) {
-
-  if (!pageTitle) return;
-
-  if (view === "today") {
-    pageTitle.textContent = "Today's Tasks";
-  }
-
-  else if (view === "all") {
-    pageTitle.textContent = "All Tasks";
-  }
-
-  else if (view === "important") {
-    pageTitle.textContent = "Important Tasks";
-  }
-
 }
 
 // ==========================
-// INIT
+// TITLE / REFRESH
 // ==========================
+function updateTitle(view) {
+  if (pageTitle) pageTitle.textContent = VIEW_TITLES[view] || "Tasks";
+}
 
-renderTasks(currentView);
-updateTitle(currentView);
-startLiveTimer();
-
-// ==========================
-// EXPORT
-// ==========================
+/** Re-render whatever is on screen (list or dashboard). */
+function refresh() {
+  if (currentView === "stats") {
+    if (window.renderStats) renderStats();
+  } else {
+    renderTasks(currentView);
+  }
+}
 
 window.renderTasks = renderTasks;
-
